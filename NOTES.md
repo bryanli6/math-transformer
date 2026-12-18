@@ -8,4 +8,10 @@
     → Tens needs a₁+b₁ + carry from ones; MSB-first output forces the model to compute carry implicitly. Undertrained at 5k.
   - 8-digit (OOD): 0/10. Answers wrong length (too short or runaway), often copies leading digits of `a`.
     → Expected with learned absolute positions: positions >19 never trained, max training answer is 6 digits.
-- Next: 20k steps + warmup/cosine LR, then accuracy per length (200 problems each).
+- Run 2: 20k steps, warmup 500 + cosine 1e-3→1e-4, batch 128, seed 0. Final loss train 0.0036 / val 0.0062.
+  Accuracy (200/length): 1–3d 100%, 4d 98.5%, 5d 99.0%, 6–8d 0%.
+  → Sharp cliff at training boundary (5d). Warmup likely fixed slow convergence vs run 1.
+- 6d failures: model outputs a single digit (= leading digit of a) then `$`. Falls back to surface heuristic at untrained positions.
+- 4–5d failures (5 total): all single digit off by ±1 → carry errors.
+  3/5 = phantom carry next to a column summing to 9; 2/5 = missed carry (incl. end of a chain).
+  → Hypothesis: errors concentrate where carry depends on a "9" column. Scratchpad/reversed should fix (carry written explicitly).
