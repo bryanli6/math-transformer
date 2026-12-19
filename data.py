@@ -6,7 +6,7 @@ import torch
 
 # -----------------------vocab-----------------------
 
-vocab = list("0123456789+=$_")  # $ is end, _ is pad
+vocab = list("0123456789+=$_|>")  # $ is end, _ is pad, | is seperator, > is final answer
 stoi = {char: i for i, char in enumerate(vocab)}
 itos = {i: s for s, i in stoi.items()}
 PAD = stoi["_"]
