@@ -6,7 +6,9 @@ import torch
 
 # -----------------------vocab-----------------------
 
-vocab = list("0123456789+=$_|>")  # $ is end, _ is pad, | is seperator, > is final answer
+vocab = list(
+    "0123456789+=$_|>"
+)  # $ is end, _ is pad, | is seperator, > is final answer
 stoi = {char: i for i, char in enumerate(vocab)}
 itos = {i: s for s, i in stoi.items()}
 PAD = stoi["_"]
@@ -46,7 +48,8 @@ def add_scratch(a, b):
         steps.append(f"{da}+{db}+{carry}={total}")
         carry = total // 10
 
-    return f"{a}+{b}=" + "|".join(steps) + f">{a+b}$"
+    return f"{a}+{b}=" + "|".join(steps) + f">{a + b}$"
+
 
 # generates two random numbers between lo and hi and uses them as num digits, returns two rand nums with num digit length
 def sample_add(lo, hi):

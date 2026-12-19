@@ -139,4 +139,3 @@ class GPT(nn.Module):
             loss = F.cross_entropy(logits, targets, ignore_index=-100)
 
         return logits, loss
-
