@@ -15,3 +15,6 @@
 - 4–5d failures (5 total): all single digit off by ±1 → carry errors.
   3/5 = phantom carry next to a column summing to 9; 2/5 = missed carry (incl. end of a chain).
   → Hypothesis: errors concentrate where carry depends on a "9" column. Scratchpad/reversed should fix (carry written explicitly).
+## Dec 19
+- plain, 3 seeds (train.py, vocab 16, 20k steps, ~12 min each on T4). Final val loss: 0.032 / 0.003 / 0.024.
+  Seed variance ~10×; seed1 outlier-good. Seed2 slowest early (0.74 at 2k vs 0.30–0.48).

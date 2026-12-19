@@ -33,6 +33,21 @@ def add_plain(a, b):
     return f"{a}+{b}={a + b}$"
 
 
+# returns string form of addition of two nums with intermediate steps (scratch)
+def add_scratch(a, b):
+    ra = str(a)[::-1]
+    rb = str(b)[::-1]
+    carry = 0
+    steps = []
+    for i in range(max(len(ra), len(rb))):
+        da = int(ra[i]) if i < len(ra) else 0
+        db = int(rb[i]) if i < len(rb) else 0
+        total = da + db + carry
+        steps.append(f"{da}+{db}+{carry}={total}")
+        carry = total // 10
+
+    return f"{a}+{b}=" + "|".join(steps) + f">{a+b}$"
+
 # generates two random numbers between lo and hi and uses them as num digits, returns two rand nums with num digit length
 def sample_add(lo, hi):
     return rand_n_digit(random.randint(lo, hi)), rand_n_digit(random.randint(lo, hi))
@@ -95,12 +110,12 @@ def load_splits(path):
 # -----------------------batching-----------------------
 
 
-def get_batch(split, batch_size, device="cpu"):
+def get_batch(split, batch_size, device="cpu", fmt=add_plain):
     batch_pairs = random.choices(split, k=batch_size)
-    encoded = [encode(add_plain(a, b)) for a, b in batch_pairs]
+    encoded = [encode(fmt(a, b)) for a, b in batch_pairs]
     max_len = max(map(len, encoded))
     padded = [row + [PAD] * (max_len - len(row)) for row in encoded]
-    tokens = torch.tensor(padded, device=device)
+    tokens = torch.tensor(padded)
     x = tokens[:, :-1]
     y = tokens[:, 1:].clone()
     for row in range(len(y)):

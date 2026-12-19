@@ -1,10 +1,12 @@
 import json, math, os, random
 import torch
 
-from data import load_splits, get_batch, vocab
+from data import load_splits, get_batch, vocab, add_plain, add_scratch
 from model import GPT
 
 device = 'cuda' if torch.cuda.is_available() else ('mps' if torch.backends.mps.is_available() else 'cpu')
+
+FORMATS = {"plain": add_plain, "scratch": add_scratch} 
 
 DEFAULT_CONFIG = {
     # experiment
@@ -36,17 +38,20 @@ def get_lr(step, cfg):
     return cfg["min_lr"] + 0.5 * (cfg["max_lr"] - cfg["min_lr"]) * (1 + math.cos(math.pi * progress))
 
 @torch.no_grad()
-def estimate_loss(model, split, batch_size, iters=20):
+def estimate_loss(model, split, batch_size, fmt, iters=20):
     model.eval()
     losses = []
     for _ in range(iters):
-        x, y = get_batch(split, batch_size, device)   # (B, T), (B, T)
+        x, y = get_batch(split, batch_size, device, fmt)   # (B, T), (B, T)
         loss = model(x, y)[-1]
         losses.append(loss.item())
     model.train()
     return sum(losses) / len(losses)
 
 def train(cfg):
+    # 0. format
+    fmt = FORMATS[cfg["format"]]
+    
     # 1. seed
     torch.manual_seed(cfg["seed"])
     random.seed(cfg["seed"])
@@ -74,15 +79,15 @@ def train(cfg):
         for g in optimizer.param_groups:
             g["lr"] = lr
 
-        x, y = get_batch(train_data, cfg["batch_size"], device)  # (B, T), (B, T)
+        x, y = get_batch(train_data, cfg["batch_size"], device, fmt)  # (B, T), (B, T)
         loss = model(x, y)[-1]
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         optimizer.step()
 
         if (step + 1) % cfg["eval_every"] == 0:
-            train_loss = estimate_loss(model, train_data, cfg["batch_size"])
-            val_loss = estimate_loss(model, val_data, cfg["batch_size"])
+            train_loss = estimate_loss(model, train_data, cfg["batch_size"], fmt)
+            val_loss = estimate_loss(model, val_data, cfg["batch_size"], fmt)
             print(f"step {step + 1} | lr {lr:.2e} | train {train_loss:.4f} | val {val_loss:.4f}")
             log.append({"step": step + 1, "lr": lr, "train": train_loss, "val": val_loss})
 
