@@ -95,12 +95,12 @@ def load_splits(path):
 # -----------------------batching-----------------------
 
 
-def get_batch(split, batch_size):
+def get_batch(split, batch_size, device="cpu"):
     batch_pairs = random.choices(split, k=batch_size)
     encoded = [encode(add_plain(a, b)) for a, b in batch_pairs]
     max_len = max(map(len, encoded))
     padded = [row + [PAD] * (max_len - len(row)) for row in encoded]
-    tokens = torch.tensor(padded)
+    tokens = torch.tensor(padded, device=device)
     x = tokens[:, :-1]
     y = tokens[:, 1:].clone()
     for row in range(len(y)):
@@ -108,4 +108,4 @@ def get_batch(split, batch_size):
         y[row, : eq_index + 1] = -100
     y[y == PAD] = -100
 
-    return x, y
+    return x.to(device), y.to(device)
