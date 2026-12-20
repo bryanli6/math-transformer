@@ -1,8 +1,11 @@
 # Experiment notes
 
-## Dec 18
+
+## Dec 17
 - Skeleton (embeddings + head, no attention), 10k steps: loss plateaus ~2.2 ≈ ln(10). Can't see operands → guesses digits. Confirms answer-only masking works.
 
+
+## Dec 18
 - Full GPT (4L/4H/128d, 0.8M params), direct addition, 5k steps, lr 1e-3 constant: loss 2.64 → 0.35, train ≈ val (no overfitting). Still decreasing → needs more steps + LR schedule.
 
 - Generation (greedy) after 5k steps:
