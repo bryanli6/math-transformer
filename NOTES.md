@@ -40,8 +40,6 @@ Exact-match accuracy (%), 1000 test problems per length:
 - The scratchpad makes in-distribution addition reliable (100% vs 56 ± 41% at 5d) but doesn't fix length generalization (0% beyond training length for both).
 - Plain 5d accuracy swings 17–98% across seeds and tracks val loss (seed1 lowest loss → best).
 
-
-## Dec 20: random position offsets (Ruoss et al. 2023)
 - Added `random_pos`: during training, each sequence's positions start at a random offset k ∈ [0, block_size − T], so every position embedding gets trained. Eval uses positions 0..T−1. block_size 64 (plain) / 256 (scratch).
 - 3 seeds each on Kaggle T4, same settings otherwise.
 
@@ -62,6 +60,7 @@ Exact-match accuracy (%), mean ± std over 3 seeds:
 
 - Next: digit-position error analysis at 6d; carry-chain / 9-column analysis.
 
+## Dec 20: random position offsets (Ruoss et al. 2023)
 - Digit-position errors at 6d (randpos): plain errors start at tens/hundreds (low digits, written last, MSB-first); scratch (seed2) errors at positions 4–6 (high columns, written last, LSB-first). Ones digit almost always right for plain.
   → Hypothesis: errors concentrate in the last-generated part of the output (longest attention distances). Scratch seed0 is an exception (errors at pos 0, n=36).
 
@@ -74,3 +73,15 @@ Exact-match accuracy (%), mean ± std over 3 seeds:
   wrong digit 599/645 (93%), wrong sum 42, wrong carry 1. Seeds 1–2: 97–99% wrong digit. Seed0 exception: 32/35 wrong sum (step 0), small n.
   → At new lengths, scratchpad failures are operand-digit LOOKUP errors, not arithmetic or carries.
   → The scratchpad solves carrying; the remaining bottleneck is positional indexing → motivates Abacus embeddings (McLeish et al. 2024).
+
+  - Carry-chain analysis (4–5d, base models): plain accuracy flat across chain length 1–4 (~73–78%); chain 0 lowest (67%); scratch 100% in every group.
+  → Long carry chains do NOT explain plain's errors. Chain-0 dip suggests 9-columns (digit sum = 9) instead. Large std from 5d seed variance → redo per length.
+
+  - 9-column analysis (4d, base models): plain acc by # columns with digit sum = 9:
+  0 → 98.3 ± 0.2 (n=669), 1 → 92.5 ± 2.9 (n=276), 2 → 72.5 ± 3.9 (n=51). Scratch 100% everywhere.
+  Error rate ~×4 per extra 9-column; 9-column problems (~1/3 of problems) ≈ 3/4 of plain errors.
+  → Plain's in-distribution errors come from sum-9 columns (carry ambiguity), not long carry chains. Consistent with Quirke & Barez (2024). Scratchpad removes it.
+
+  - Carry-error mechanism (plain, 4d, 143 errors over 3 seeds): 100% are ±1 (carry errors, no other kind).
+  63–67% of first errors are immediately left of a 9-column (vs ~10% chance, ~6.5×).
+  Phantom 66 vs missed 77 → unbiased guessing at 9-columns, not a systematic rule.
