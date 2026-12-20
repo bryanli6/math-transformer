@@ -1,6 +1,8 @@
+import json
+
 import torch
 
-from data import vocab, encode, decode, stoi
+from data import decode, encode, stoi, vocab
 from model import GPT
 
 device = (
@@ -93,3 +95,19 @@ def evaluate(model, test, fmt_name="plain", n_per_len=1000, chunk=500):
             correct += sum(p == a + b for p, (a, b) in zip(preds, batch))
         results[n] = correct / len(pairs)
     return results
+
+
+if __name__ == "__main__":
+    from data import load_splits
+
+    _, _, test = load_splits("data/addition.json")
+    results = {}
+    for fmt in ["plain", "scratch"]:
+        for seed in [0, 1, 2]:
+            name = f"add_{fmt}_seed{seed}"
+            model, cfg = load_model(f"runs/{name}.pt")
+            results[name] = evaluate(model, test, fmt)
+            print(name, {n: f"{a:.1%}" for n, a in results[name].items()})
+
+    with open("results.json", "w") as f:
+        json.dump(results, f, indent=2)
