@@ -23,6 +23,7 @@ def load_model(path):
         num_heads=cfg["num_heads"],
         n_layer=cfg["n_layer"],
         dropout=cfg["dropout"],
+        random_pos=cfg.get("random_pos", False)
     ).to(device)
     model.load_state_dict(ckpt["model"])
     model.eval()

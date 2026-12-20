@@ -80,7 +80,14 @@ class Block(nn.Module):
 
 class GPT(nn.Module):
     def __init__(
-        self, vocab_size, block_size=32, n_embd=128, num_heads=4, n_layer=4, dropout=0.0
+        self,
+        vocab_size,
+        block_size=32,
+        n_embd=128,
+        num_heads=4,
+        n_layer=4,
+        dropout=0.0,
+        random_pos=False,
     ):
         super().__init__()
         # each token reads off lookup table
@@ -88,6 +95,8 @@ class GPT(nn.Module):
             vocab_size, n_embd
         )  # Vocab_size x Channels (n_embd)
         self.pos_embd_table = nn.Embedding(block_size, n_embd)  # block_size x C
+        self.random_pos = random_pos
+        self.block_size = block_size
         self.blocks = nn.Sequential(
             *[Block(block_size, n_embd, num_heads, dropout) for _ in range(n_layer)]
         )
@@ -114,11 +123,16 @@ class GPT(nn.Module):
         token_embd = self.token_embd_table(
             idx
         )  # geting row of token embedding at each of B x T --> B x T x C
-        pos_embd = self.pos_embd_table(
-            torch.arange(T, device=idx.device)
-        )  # getting row of pos embd at each position 0 - T ---> T x C
-        x = (
-            token_embd + pos_embd
+        if self.training and self.random_pos:
+            k = torch.randint(
+                0, self.block_size - T + 1, (B, 1), device=idx.device
+            )  # (B, 1): one offset per sequence
+            pos = k + torch.arange(T, device=idx.device)  # (B, 1) + (T,) → (B, T)
+            pos_embd = self.pos_embd_table(pos)  # (B, T, C)
+        else:
+            pos_embd = self.pos_embd_table(torch.arange(T, device=idx.device))  # (T, C)
+        x = ( 
+            token_embd + pos_embd   # updated after random position selection: # (B,T,C) + (T,C) or (B,T,C) → (B,T,C)
         )  # broadcast T x C to each batch so positions across batches same (0 position in one batch should be same as other) --> B x T x C
         x = self.blocks(x)
         x = self.ln_f(x)

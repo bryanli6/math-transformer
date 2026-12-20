@@ -23,6 +23,7 @@ DEFAULT_CONFIG = {
     "num_heads": 4,
     "n_layer": 4,
     "dropout": 0.0,
+    "random_pos": False,
     # training
     "max_steps": 20000,
     "batch_size": 128,
@@ -76,6 +77,7 @@ def train(cfg):
         num_heads=cfg["num_heads"],
         n_layer=cfg["n_layer"],
         dropout=cfg["dropout"],
+        random_pos=cfg.get("random_pos", False)
     ).to(device)
 
     # 4. optimizer
@@ -106,7 +108,8 @@ def train(cfg):
 
     # 6. save
     os.makedirs(cfg["out_dir"], exist_ok=True)
-    name = f"{cfg['task']}_{cfg['format']}_seed{cfg['seed']}"
+    tag = "_randpos" if cfg.get("random_pos") else ""
+    name = f"{cfg['task']}_{cfg['format']}{tag}_seed{cfg['seed']}"
     torch.save(
         {"model": model.state_dict(), "config": cfg},
         os.path.join(cfg["out_dir"], f"{name}.pt"),
