@@ -1,4 +1,5 @@
 import json
+import os
 
 import torch
 
@@ -102,13 +103,18 @@ if __name__ == "__main__":
     from data import load_splits
 
     _, _, test = load_splits("data/addition.json")
-    results = {}
-    for fmt in ["plain", "scratch"]:
-        for seed in [0, 1, 2]:
-            name = f"add_{fmt}_seed{seed}"
-            model, cfg = load_model(f"runs/{name}.pt")
-            results[name] = evaluate(model, test, fmt)
-            print(name, {n: f"{a:.1%}" for n, a in results[name].items()})
+    results = json.load(open("results.json")) if os.path.exists("results.json") else {}
+
+    for tag in ["", "_randpos"]:
+        for fmt in ["plain", "scratch"]:
+            for seed in [0, 1, 2]:
+                name = f"add_{fmt}{tag}_seed{seed}"
+                if name in results:
+                    continue                      # already evaluated
+                model, cfg = load_model(f"runs/{name}.pt")
+                res = evaluate(model, test, fmt)
+                results[name] = {str(n): a for n, a in res.items()}
+                print(name, {n: f"{a:.1%}" for n, a in res.items()})
 
     with open("results.json", "w") as f:
         json.dump(results, f, indent=2)

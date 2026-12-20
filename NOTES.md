@@ -39,3 +39,24 @@ Exact-match accuracy (%), 1000 test problems per length:
 
 - The scratchpad makes in-distribution addition reliable (100% vs 56 ± 41% at 5d) but doesn't fix length generalization (0% beyond training length for both).
 - Plain 5d accuracy swings 17–98% across seeds and tracks val loss (seed1 lowest loss → best).
+
+
+## Dec 20: random position offsets (Ruoss et al. 2023)
+- Added `random_pos`: during training, each sequence's positions start at a random offset k ∈ [0, block_size − T], so every position embedding gets trained. Eval uses positions 0..T−1. block_size 64 (plain) / 256 (scratch).
+- 3 seeds each on Kaggle T4, same settings otherwise.
+
+Exact-match accuracy (%), mean ± std over 3 seeds:
+
+| | 5d | 6d | 7d | 8d |
+|---|---|---|---|---|
+| plain | 55.9 ± 40.7 | 0 | 0 | 0 |
+| scratch | 100 | 0 | 0 | 0 |
+| plain + random offset | 93.4 ± 2.2 | 29.4 ± 11.8 | ~0 | 0 |
+| scratch + random offset | 99.9 ± 0.2 | 78.1 ± 18.1 | 9.1 ± 14.5 | 0 |
+
+- **Interaction effect:** the scratchpad alone gives no length generalization, offsets alone give a little; together → 78% at 6d (one digit beyond training).
+- Offsets also stabilize plain at 5d (93 ± 2 vs 56 ± 41) → supports the hypothesis that end positions were undertrained.
+- Large seed variance beyond training length (scratch + offset at 7d: 26 / 1.5 / 0%).
+- Overflow check (6d, randpos): accuracy similar for 6- vs 7-digit answers (plain 28/24/39 vs 16/25/46; scratch 97/78/63 vs 96/77/59).
+  → Answer length is NOT the bottleneck. Hypothesis ruled out; padded-format experiment dropped.
+- Next: digit-position error analysis at 6d; carry-chain / 9-column analysis.
