@@ -59,4 +59,18 @@ Exact-match accuracy (%), mean ± std over 3 seeds:
 - Large seed variance beyond training length (scratch + offset at 7d: 26 / 1.5 / 0%).
 - Overflow check (6d, randpos): accuracy similar for 6- vs 7-digit answers (plain 28/24/39 vs 16/25/46; scratch 97/78/63 vs 96/77/59).
   → Answer length is NOT the bottleneck. Hypothesis ruled out; padded-format experiment dropped.
+
 - Next: digit-position error analysis at 6d; carry-chain / 9-column analysis.
+
+- Digit-position errors at 6d (randpos): plain errors start at tens/hundreds (low digits, written last, MSB-first); scratch (seed2) errors at positions 4–6 (high columns, written last, LSB-first). Ones digit almost always right for plain.
+  → Hypothesis: errors concentrate in the last-generated part of the output (longest attention distances). Scratch seed0 is an exception (errors at pos 0, n=36).
+
+- Generation-order check (6d, randpos):
+  - plain: first error at write index ≥3 in 86/69/60% of wrong answers → errors start late (low digits, MSB-first). Supports "late in output".
+  - scratch: first wrong step mostly early/middle (seed0: step 0; seed1: steps 1–2; seed2: peak step 4), rarely step 5 (new column). Final-answer copy errors rare (1/4/8).
+  → "Late in output" holds for plain, NOT for scratch. Scratch hypothesis: operand-digit lookup errors at new lengths. Next: classify wrong steps (digits vs sum vs carry).
+
+  - Step-error classification (scratch + randpos, 6d, first wrong step):
+  wrong digit 599/645 (93%), wrong sum 42, wrong carry 1. Seeds 1–2: 97–99% wrong digit. Seed0 exception: 32/35 wrong sum (step 0), small n.
+  → At new lengths, scratchpad failures are operand-digit LOOKUP errors, not arithmetic or carries.
+  → The scratchpad solves carrying; the remaining bottleneck is positional indexing → motivates Abacus embeddings (McLeish et al. 2024).

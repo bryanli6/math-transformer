@@ -61,8 +61,8 @@ def generate_answer(model, a, b, fmt_name="plain", max_new=120):
 
 
 @torch.no_grad()
-def generate_batch(model, pairs, fmt_name="plain", max_new=120):
-    """Many problems at once → list of parsed answers. Prompts must be equal length."""
+def generate_batch(model, pairs, fmt_name="plain", max_new=120, return_text=False):
+    """Many problems at once → parsed answers (or raw generated text). Prompts must be equal length."""
     prompts = [encode(f"{a}+{b}=") for a, b in pairs]
     T0 = len(prompts[0])
     assert all(len(p) == T0 for p in prompts), "prompts must be equal length"
@@ -82,7 +82,10 @@ def generate_batch(model, pairs, fmt_name="plain", max_new=120):
         if done.all():
             break
 
-    return [parse_answer(decode(row), fmt_name) for row in idx[:, T0:].tolist()]
+    texts = [decode(row) for row in idx[:, T0:].tolist()]
+    if return_text:
+        return [t.split("$")[0] for t in texts]  # generated text, cut at first $
+    return [parse_answer(t, fmt_name) for t in texts]
 
 
 def evaluate(model, test, fmt_name="plain", n_per_len=1000, chunk=500):
