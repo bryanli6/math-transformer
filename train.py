@@ -1,7 +1,11 @@
-import json, math, os, random
+import json
+import math
+import os
+import random
+
 import torch
 
-from data import load_splits, get_batch, vocab, add_plain, add_scratch
+from data import add_plain, add_scratch, get_batch, load_splits, vocab
 from model import GPT
 
 device = (
@@ -77,7 +81,7 @@ def train(cfg):
         num_heads=cfg["num_heads"],
         n_layer=cfg["n_layer"],
         dropout=cfg["dropout"],
-        random_pos=cfg.get("random_pos", False)
+        random_pos=cfg.get("random_pos", False),
     ).to(device)
 
     # 4. optimizer

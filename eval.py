@@ -106,7 +106,11 @@ if __name__ == "__main__":
     from data import load_splits
 
     _, _, test = load_splits("data/addition.json")
-    results = json.load(open("results.json")) if os.path.exists("results.json") else {}
+    if os.path.exists("results.json"):
+        with open("results.json") as f:
+            results = json.load(f)
+    else:
+        results = {}
 
     for tag in ["", "_randpos"]:
         for fmt in ["plain", "scratch"]:
