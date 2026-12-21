@@ -28,6 +28,7 @@ class Head(nn.Module):
         score /= k.shape[-1] ** 0.5
         wei = score.masked_fill(self.tril[:T, :T] == 0, float("-inf"))  # (B, T, T)
         wei = F.softmax(wei, dim=-1)
+        self.last_wei = wei.detach()  # (B, T, T), saved for analysis
         wei = self.dropout(wei)
         out = wei @ v  # B x T x T @ B x T x head_size ------> B x T x head_size
         return out

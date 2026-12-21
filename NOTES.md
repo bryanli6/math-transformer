@@ -88,3 +88,8 @@ Exact-match accuracy (%), mean ± std over 3 seeds:
   - Carry-error mechanism (plain, 4d, 143 errors over 3 seeds): 100% are ±1 (carry errors, no other kind).
   63–67% of first errors are immediately left of a 9-column (vs ~10% chance, ~6.5×).
   Phantom 66 vs missed 77 → unbiased guessing at 9-columns, not a systematic rule.
+
+## Dec 21: attention (exploratory, not in README)
+- scratch+randpos seed1: head (L2,H3) attends 62% to correct b-digit on correct 4d steps (others ≤11%); a-lookup diffuse (best 27%).
+- On 155 wrong-db errors at 6d: head on neighbor column in 61% (−1: 40%, +1: 19%); 44/155 copied the attended digit.
+- Missing control: attention on correct 6d steps. Not claimed.
