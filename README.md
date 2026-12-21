@@ -1,6 +1,7 @@
 # math-transformer
 Reproducing and extending scratchpad results for small transformers on integer arithmetic, with carry-chain error analysis and length generalization.
 
+
 ## Method
 
 ### Data 
@@ -32,5 +33,87 @@ The task is adding two non-negative integers.
 - 3 seeds per format; each run takes ~12 min on a Kaggle/Colab T4.
 
 ### Evaluation
-- Prompt with `a+b=`, greedy-decode until `$`, parse the answer (after `=` for plain, after `>` for scratch), score exact match.
+- Prompt with `a+b=`, greedy-decode until `$`, decode the answer (after `=` for plain, after `>` for scratch), score exact match.
 - 1,000 test problems per length (100 for 1-digit); report mean ± std (sample std) over 3 seeds.
+- **Random position offsets** (variant, following Ruoss et al. 2023): during training, each sequence's positions start at a random offset within `block_size` (64 plain / 256 scratch), so every position embedding is trained; evaluation uses positions from 0.
+
+
+## Results
+
+![Main result](figures/main_plot.png)
+
+*Exact-match accuracy vs. number of digits (both operands), mean ± std over 3 seeds. Training covers 1–5 digits; the shaded region is longer than anything seen in training.*
+
+| | 5 digits | 6 digits | 7 digits | 8 digits |
+|---|---|---|---|---|
+| Plain | 55.9 ± 40.7 | 0 | 0 | 0 |
+| Scratchpad | **100** | 0 | 0 | 0 |
+| Plain + random positions | 93.4 ± 2.2 | 29.4 ± 11.8 | ~0 | 0 |
+| Scratchpad + random positions | **99.9 ± 0.2** | **78.1 ± 18.1** | 9.1 ± 14.5 | 0 |
+
+All models reach ~100% on 1–3 digits (plain: 95–99% at 3–4 digits). Std = sample std over 3 seeds.
+
+- **In distribution**, the scratchpad is perfect on every seed; plain is unreliable at 5 digits, ranging 17–98% depending on the seed.
+- **With learned absolute positions, nothing generalizes**: 0% beyond 5 digits for both formats.
+- **Random position offsets** help a little alone (plain: 29% at 6 digits) and stabilize plain in distribution (93 ± 2% at 5 digits).
+- **Together, scratchpad + random positions reach 78% at 6 digits**: the scratchpad's benefit for longer numbers only appears once positions are trained randomly.
+
+
+## Findings
+
+### 1. Plain's errors are carry mistakes at sum-9 columns
+
+![sum-9 columns](figures/nine_columns.png)
+
+*A column whose digits sum to 9 (e.g. 4+5) carries only if a carry arrives from the column to its right, so the correct output digit depends on more than one neighboring column. Plain accuracy drops from 98% to 72% as such (sum-9) columns increase. The scratchpad, which writes each carry explicitly stays at 100%.*
+
+- On 4-digit problems, **every** plain error (143 across 3 seeds) is a single digit off by ±1, i.e. a carry mistake.
+- ~65% of first errors sit immediately left of a sum-9 column, vs ~10% expected by chance.
+- Phantom and missed carries are roughly balanced (66 vs 77): the model appears unsure rather than biased.
+- Longest carry-chain length (greatest number of consecutive carries between columns) does **not** predict errors as accuracy is flat across chain lengths 1–4. Carry-chain length doesn't matter but sum-9 columns do. This is consistent with the "sum-9 cascade" difficulty described by Quirke & Barez (2024).
+
+### 2. Beyond the training length, scratchpad errors are digit-lookup failures
+
+For scratchpad + random positions at 6 digits, I classified the first wrong step of each failed problem:
+
+| Error type | Count | Share |
+|---|---|---|
+| Wrong operand digit (looked up the wrong column) | 599 | 93% |
+| Wrong sum (right inputs, bad arithmetic) | 42 | 7% |
+| Wrong carry | 1 | <1% |
+
+The model has learned to add and carry; what fails is **finding the right digits** in a longer number than it trained on. This points to positional indexing as the remaining bottleneck.
+
+### 3. Hypotheses ruled out
+
+- **Answer length:** at 6 digits, problems with 6- vs 7-digit answers fail at similar rates, so never having produced a 7-digit answer is not the bottleneck.
+- **"Errors happen late in generation":** true for plain (60–86% of errors start in the second half of the answer), but not for the scratchpad, whose first wrong step is usually early or in the middle.
+
+
+## Limitations
+- **One small model and one task:** a 4-layer, 0.8M-parameter GPT on addition only; results may differ at larger scale or for other operations.
+- **3 seeds:** enough to show large effects and seed variance, but std estimates are rough; beyond the training length, seed variance is large (e.g. 26 / 1.5 / 0% at 7 digits).
+- **Compute is not matched:** scratchpad sequences are ~3–5× longer, so the scratchpad model processes more tokens for the same number of steps.
+- **Per-token loss isn't comparable across formats** (the scratchpad has many easy tokens), so formats are compared on exact-match accuracy only.
+- **Error analyses** use 4- and 6-digit test sets with greedy decoding. They show where errors happen, not why. Findings are correlational but not direct proof.
+
+
+## Prior work
+This project reproduces and extends:
+- Nye et al. (2021), *Show Your Work: Scratchpads for Intermediate Computation with Language Models*: scratchpads for multi-step computation.
+- Lee et al. (2023), *Teaching Arithmetic to Small Transformers*: the closest prior work; small nanoGPT-style models, data formats, length generalization.
+- Ruoss et al. (2023), *Randomized Positional Encodings Boost Length Generalization of Transformers*: the random position offset method used here.
+- Quirke & Barez (2024), *Understanding Addition in Transformers*: mechanistic analysis of addition, including the sum-9 carry cascade.
+- McLeish et al. (2024), *Transformers Can Do Arithmetic with the Right Embeddings* (Abacus embeddings), and Zhou et al. (2024), *Transformers Can Achieve Length Generalization But Not Robustly* (index hints): explicit digit alignment, the natural next step given the digit-lookup errors found here.
+- Model code follows Karpathy's *Let's build GPT* / nanoGPT.
+
+**Future work:** 93% of remaining scratchpad errors beyond the training length are digit-lookup failures, which suggests trying explicit column alignment (Abacus embeddings or index hints).
+
+
+## How to run
+```bash
+pip install -r requirements.txt
+python train.py                 # trains one model with DEFAULT_CONFIG; edit/override the config for other runs
+python eval.py                  # evaluates checkpoints in runs/ → results.json
+```
+Figures and error analyses are in `analysis.ipynb`. Fixed data splits are in `data/addition.json` (regenerate with `build_splits(seed=0)` in `data.py`). Runs were trained on a single T4 GPU (~12 min each).
