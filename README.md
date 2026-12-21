@@ -1,5 +1,13 @@
 # math-transformer
-Reproducing and extending scratchpad results for small transformers on integer arithmetic, with carry-chain error analysis and length generalization.
+
+**Does showing its work help a tiny transformer do math?** I trained small GPT-style models (0.8M parameters) from scratch on multi-digit addition, comparing direct answers against a step-by-step scratchpad. Finally I tested on numbers longer than any previously seen in training to check for generalization.
+
+**Key findings:**
+- **The scratchpad makes addition reliable:** 100% on 1–5 digits across all seeds, vs 56 ± 41% at 5 digits for direct, non-scratchpad answers. Direct-answer errors are carry mistakes concentrated at columns whose digits sum to 9.
+- **Neither format generalizes to longer numbers** with standard learned positions (0% beyond 5 digits).
+- **Scratchpad + randomized position offsets reach 78% at 6 digits** (vs 29% for direct answers): the scratchpad's benefit for length only appears once positions are trained. 93% of its remaining errors are digit-lookup failures, pointing to positional indexing as the next bottleneck.
+
+![Main result](figures/main_plot.png)
 
 
 ## Method
