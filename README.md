@@ -4,7 +4,7 @@
 
 ![Demo](figures/demo.gif)
 
-*Interactive demo (`python app.py`): the scratchpad model shows its work column by column, including on 6-digit numbers it never trained on.*
+*Interactive demo (`python app.py`): the scratchpad model shows its work column by column. It solves ~78% of 6-digit problems, one digit beyond training.*
 
 **Key findings:**
 - **The scratchpad makes addition reliable:** 100% on 1–5 digits across all seeds, vs 56 ± 41% at 5 digits for direct, non-scratchpad answers. Direct-answer errors are carry mistakes concentrated at columns whose digits sum to 9.
