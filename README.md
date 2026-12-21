@@ -1,4 +1,4 @@
-# math-transformer
+# Scratchpad Reasoning and Length Generalization in Small Transformers
 
 **Does showing its work help a tiny transformer do math?** I trained small GPT-style models (0.8M parameters) from scratch on multi-digit addition, comparing direct answers against a step-by-step scratchpad. Finally I tested on numbers longer than any previously seen in training to check for generalization.
 
